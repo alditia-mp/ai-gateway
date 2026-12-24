@@ -1,0 +1,25 @@
+services:
+  gateway:
+    build: .
+    command: uvicorn gateway:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      PRIMARY_URL: http://ai-utama:8001/generate
+      BACKUP_URL: http://ai-cadangan:8001/generate
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: lokal
+      AWS_SECRET_ACCESS_KEY: lokal
+    depends_on:
+      - dynamodb
+
+  ai-utama:
+    build: .
+    command: uvicorn fake_ai:app --host 0.0.0.0 --port 8001
+
+  ai-cadangan:
+    build: .
+    command: uvicorn fake_ai:app --host 0.0.0.0 --port 8001
+
+  dynamodb:
+    image: amazon/dynamodb-local
