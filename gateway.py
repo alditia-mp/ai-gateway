@@ -6,6 +6,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+import alert
 import db
 
 app = FastAPI()
@@ -59,6 +60,7 @@ def chat(q: Question, x_api_key: str = Header()):
             return {"team": team["name"], "provider": name, "answer": answer}
         except httpx.HTTPError:
             print(f"AI {name} gagal, coba berikutnya")
+            alert.ai_failed(name)
 
     db.refund_quota(team["name"])
     raise HTTPException(status_code=503, detail="Semua AI sedang tidak bisa diakses")
