@@ -1,5 +1,7 @@
+import json
 import os
 
+import boto3
 import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
@@ -14,10 +16,18 @@ PROVIDERS = [
     ("cadangan", os.getenv("BACKUP_URL", "http://localhost:8002/generate")),
 ]
 
-TEAMS = {
-    "key-cs": {"name": "Tim CS", "limit": 3},
-    "key-hr": {"name": "Tim HR", "limit": 5},
-}
+
+def load_teams():
+    # Di AWS diambil dari Parameter Store, di laptop dari environment variable.
+    name = os.getenv("API_KEYS_PARAMETER")
+    if name:
+        ssm = boto3.client("ssm", region_name="ap-southeast-2")
+        result = ssm.get_parameter(Name=name, WithDecryption=True)
+        return json.loads(result["Parameter"]["Value"])
+    return json.loads(os.environ["API_KEYS"])
+
+
+TEAMS = load_teams()
 
 
 class Question(BaseModel):
@@ -30,12 +40,13 @@ def chat(q: Question, x_api_key: str = Header()):
     if team is None:
         raise HTTPException(status_code=401, detail="API key tidak dikenal")
 
-    answer = db.cache_get(x_api_key, q.message)
+    # Yang disimpan di database nama tim, bukan API key.
+    answer = db.cache_get(team["name"], q.message)
     if answer is not None:
         db.add_log(team["name"], "cache")
         return {"team": team["name"], "provider": "cache", "answer": answer}
 
-    if not db.take_quota(x_api_key, team["limit"]):
+    if not db.take_quota(team["name"], team["limit"]):
         raise HTTPException(status_code=429, detail="Kuota tim sudah habis")
 
     for name, url in PROVIDERS:
@@ -43,13 +54,13 @@ def chat(q: Question, x_api_key: str = Header()):
             response = httpx.post(url, json={"message": q.message}, timeout=5)
             response.raise_for_status()
             answer = response.json()["answer"]
-            db.cache_put(x_api_key, q.message, answer)
+            db.cache_put(team["name"], q.message, answer)
             db.add_log(team["name"], name)
             return {"team": team["name"], "provider": name, "answer": answer}
         except httpx.HTTPError:
             print(f"AI {name} gagal, coba berikutnya")
 
-    db.refund_quota(x_api_key)
+    db.refund_quota(team["name"])
     raise HTTPException(status_code=503, detail="Semua AI sedang tidak bisa diakses")
 
 

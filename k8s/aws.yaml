@@ -16,6 +16,7 @@ spec:
           env:
             - {name: PRIMARY_URL, value: "http://ai-utama:8001/generate"}
             - {name: BACKUP_URL, value: "http://ai-cadangan:8001/generate"}
+            - {name: API_KEYS_PARAMETER, value: "/ai-gateway/api-keys"}
           readinessProbe:
             httpGet: {path: /docs, port: 8000}
 ---

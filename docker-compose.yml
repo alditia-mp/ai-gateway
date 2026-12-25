@@ -10,6 +10,7 @@ services:
       DYNAMODB_ENDPOINT: http://dynamodb:8000
       AWS_ACCESS_KEY_ID: lokal
       AWS_SECRET_ACCESS_KEY: lokal
+      API_KEYS: ${API_KEYS}
     depends_on:
       - dynamodb
 

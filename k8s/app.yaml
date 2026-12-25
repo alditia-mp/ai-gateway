@@ -20,6 +20,7 @@ spec:
             - {name: DYNAMODB_ENDPOINT, value: "http://dynamodb:8000"}
             - {name: AWS_ACCESS_KEY_ID, value: "lokal"}
             - {name: AWS_SECRET_ACCESS_KEY, value: "lokal"}
+            - {name: API_KEYS, value: '{"lokal-cs": {"name": "Tim CS", "limit": 3}}'}
           readinessProbe:
             httpGet: {path: /docs, port: 8000}
 ---
